@@ -1,0 +1,4 @@
+-e flask
+google-generativeai
+PyPDF2
+python-dotenv

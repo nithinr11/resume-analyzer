@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ResumeAI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; }
+
+    h1 { font-size: 2rem; font-weight: 800; text-align: center; margin-bottom: 0.3rem; }
+    h1 span { color: #4fffb0; }
+    .subtitle { text-align: center; color: #64748b; margin-bottom: 2rem; font-size: 0.9rem; }
+
+    .card {
+      background: #1e2433;
+      border: 1px solid #2a3347;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.4rem; margin-top: 1rem; }
+    label:first-child { margin-top: 0; }
+
+    input[type="file"], textarea {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #2a3347;
+      border-radius: 8px;
+      color: #e2e8f0;
+      padding: 0.6rem 0.8rem;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+    textarea { height: 120px; resize: vertical; }
+    input:focus, textarea:focus { outline: none; border-color: #4fffb0; }
+
+    button {
+      width: 100%; margin-top: 1.2rem; padding: 0.8rem;
+      background: #4fffb0; color: #0f1117;
+      font-weight: 700; font-size: 1rem;
+      border: none; border-radius: 8px; cursor: pointer;
+    }
+    button:hover { background: #38f0a0; }
+
+    .error {
+      background: #2d1515; border: 1px solid #7f1d1d;
+      color: #f87171; border-radius: 8px;
+      padding: 0.8rem 1rem; margin-bottom: 1.5rem;
+    }
+
+    .result-section { margin-bottom: 1.5rem; }
+    .result-section h2 {
+      font-size: 1rem; color: #94a3b8;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      margin-bottom: 0.8rem; padding-bottom: 0.4rem;
+      border-bottom: 1px solid #2a3347;
+    }
+
+    .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; }
+    .score-box { background: #1e2433; border: 1px solid #2a3347; border-radius: 10px; padding: 1rem; text-align: center; }
+    .score-box .label { font-size: 0.75rem; color: #64748b; margin-bottom: 0.4rem; }
+    .score-box .num { font-size: 2rem; font-weight: 800; line-height: 1; }
+    .high { color: #4fffb0; } .mid { color: #f59e0b; } .low { color: #ef4444; } .na { color: #64748b; font-size: 1.4rem; }
+
+    .verdict { display: inline-block; padding: 3px 14px; border-radius: 50px; font-weight: 700; font-size: 0.85rem; margin-left: 0.5rem; }
+    .v-great { background: rgba(79,255,176,0.15); color: #4fffb0; }
+    .v-good  { background: rgba(59,130,246,0.15); color: #60a5fa; }
+    .v-avg   { background: rgba(245,158,11,0.15);  color: #fbbf24; }
+    .v-bad   { background: rgba(239,68,68,0.15);   color: #f87171; }
+
+    ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+    ul li { background: #1e2433; border-radius: 8px; padding: 0.5rem 0.8rem; font-size: 0.9rem; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .tag { background: #1e2433; border: 1px solid #2a3347; border-radius: 50px; padding: 2px 12px; font-size: 0.8rem; }
+    .tag-green { border-color: rgba(34,197,94,0.4); color: #4ade80; }
+    .tag-red   { border-color: rgba(239,68,68,0.4); color: #f87171; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 540px) { .two-col { grid-template-columns: 1fr; } }
+
+    .improvement { background: #1e2433; border-radius: 8px; padding: 0.6rem 0.9rem; margin-bottom: 0.5rem; font-size: 0.9rem; }
+    .sec { display: inline-block; background: rgba(59,130,246,0.2); color: #60a5fa; border-radius: 4px; padding: 1px 8px; font-size: 0.75rem; font-weight: 700; margin-right: 0.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Resume<span>AI</span></h1>
+  <p class="subtitle">Powered by Google Gemini · ATS Resume Analyzer</p>
+
+  <div class="card">
+    <form method="POST" enctype="multipart/form-data">
+
+      <label>Resume (PDF)</label>
+      <input type="file" name="resume" accept=".pdf" required/>
+
+      <label>Job Description <span style="color:#475569">(optional)</span></label>
+      <textarea name="job_desc" placeholder="Paste the job description to get a match score..."></textarea>
+
+      <button type="submit">⚡ Analyze Resume</button>
+    </form>
+  </div>
+
+  {% if error %}
+  <div class="error">⚠ {{ error }}</div>
+  {% endif %}
+
+  {% if result %}
+
+  <div class="result-section">
+    <h2>
+      Scores
+      {% set v = result.verdict %}
+      {% if v == "Excellent" %}<span class="verdict v-great">{{ v }}</span>
+      {% elif v == "Good" %}<span class="verdict v-good">{{ v }}</span>
+      {% elif v == "Average" %}<span class="verdict v-avg">{{ v }}</span>
+      {% else %}<span class="verdict v-bad">{{ v }}</span>
+      {% endif %}
+    </h2>
+    <div class="scores">
+      {% set s = result.ats_score %}
+      <div class="score-box">
+        <div class="label">ATS Score</div>
+        <div class="num {% if s >= 75 %}high{% elif s >= 50 %}mid{% else %}low{% endif %}">{{ s }}</div>
+      </div>
+      <div class="score-box">
+        <div class="label">Job Match</div>
+        {% if result.match_score is not none %}
+          {% set m = result.match_score %}
+          <div class="num {% if m >= 75 %}high{% elif m >= 50 %}mid{% else %}low{% endif %}">{{ m }}</div>
+        {% else %}
+          <div class="num na">N/A</div>
+        {% endif %}
+      </div>
+      <div class="score-box">
+        <div class="label">Level</div>
+        <div class="num" style="font-size:1.1rem; color:#e2e8f0; padding-top:0.4rem;">{{ result.experience_level }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-section">
+    <h2>Summary</h2>
+    <div class="card" style="margin:0; color:#94a3b8; font-size:0.95rem; line-height:1.6;">{{ result.summary }}</div>
+  </div>
+
+  <div class="result-section two-col">
+    <div>
+      <h2>✅ Strengths</h2>
+      <ul>{% for item in result.strengths %}<li>{{ item }}</li>{% endfor %}</ul>
+    </div>
+    <div>
+      <h2>⚠️ Weaknesses</h2>
+      <ul>{% for item in result.weaknesses %}<li>{{ item }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+
+  <div class="result-section two-col">
+    <div>
+      <h2>🛠 Skills Found</h2>
+      <div class="tags">{% for s in result.skills_found %}<span class="tag tag-green">{{ s }}</span>{% endfor %}</div>
+    </div>
+    <div>
+      <h2>🔍 Skills Missing</h2>
+      <div class="tags">{% for s in result.skills_missing %}<span class="tag tag-red">{{ s }}</span>{% endfor %}</div>
+    </div>
+  </div>
+
+  <div class="result-section">
+    <h2>💡 Improvements</h2>
+    {% for item in result.improvements %}
+    <div class="improvement"><span class="sec">{{ item.section }}</span>{{ item.tip }}</div>
+    {% endfor %}
+  </div>
+
+  {% endif %}
+
+</div>
+</body>
+</html>
